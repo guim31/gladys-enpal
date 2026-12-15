@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
 ### Added
 
 - Enpal solar installations read locally from the InfluxDB 2 database of the
@@ -32,4 +34,5 @@ the notes of the version's GitHub Release.
   action that reads the box at once and gives its main values to the scene.
 - Texts and documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-enpal/commits/main
+[Unreleased]: https://github.com/guim31/gladys-enpal/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-enpal/releases/tag/v1.0.0
