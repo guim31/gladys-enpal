@@ -1,77 +1,86 @@
+// The "Enpal overview" widget: within the core budget, bound to the features
+// the integration publishes, the name given in Gladys, the blocks that can be
+// hidden.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { WIDGET_KEY } from '../src/widgets.js';
+import { createBox, createWorld, refused } from './helpers/world.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const get = async (world, settings = {}, language = 'fr') => {
+  const ack = await world.fake.widgetGet(WIDGET_KEY, { settings, language, units: 'metric' });
+  assert.equal(ack.success, true, JSON.stringify(ack.error));
+  return ack.data.content ?? ack.data;
+};
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
-
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
+test('before the installation is added: an explanation', async () => {
+  const world = await createWorld();
   try {
-    const content = await getContent();
+    const content = await get(world);
     assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
+    assert.equal(content.components.length, 1);
+    assert.match(content.components[0].text.fr, /onglet Découverte/);
   } finally {
-    simulateLanSession(true);
+    await world.stop();
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
-  );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
+test('the full widget: heading, live tiles bound to real features, today and battery', async () => {
+  const world = await createWorld();
+  try {
+    await world.addAll();
+    const installation = world.fake.discoveredDevices[0];
+    await world.fake.deviceUpdated({ ...installation, name: 'Toit sud' });
+    const content = await get(world);
+    assert.deepEqual(validateWidgetContent(content), []);
+    assert.equal(content.components[0].text, 'Toit sud');
+    const featureIds = new Set(
+      world.fake.discoveredDevices.flatMap((device) => device.features.map((f) => f.external_id)),
+    );
+    const tiles = content.components.filter((c) => c.device_feature);
+    assert.equal(tiles.length, 4);
+    for (const tile of tiles) {
+      assert.ok(featureIds.has(tile.device_feature), tile.device_feature);
+    }
+    const status = content.components.find((c) => c.type === 'status');
+    const rows = Object.fromEntries(status.items.map((item) => [item.label, item.value]));
+    assert.equal(rows['Produit aujourd’hui'], '24,8 kWh');
+    assert.equal(rows.Batterie, 'En décharge, 1,5 kW');
+    assert.equal(rows.Borne, 'En charge, 3,7 kW');
+    assert.ok(content.components.length <= 8);
+  } finally {
+    await world.stop();
   }
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
+test('the optional blocks can be hidden', async () => {
+  const world = await createWorld();
+  try {
+    await world.addAll();
+    const content = await get(world, { hide: ['today', 'battery', 'wallbox'] }, 'en');
+    assert.deepEqual(validateWidgetContent(content), []);
+    assert.equal(content.components.filter((c) => c.type === 'gauge').length, 0);
+    assert.equal(content.components.filter((c) => c.type === 'status').length, 0);
+  } finally {
+    await world.stop();
   }
 });
 
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
-});
-
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('a silent box is shown in red', async () => {
+  const box = createBox();
+  const world = await createWorld({ box });
+  try {
+    await world.addAll();
+    box.query = refused();
+    await world.app.poller.cycle({ force: true });
+    await world.app.poller.cycle({ force: true });
+    const content = await get(world, { hide: ['today', 'battery', 'wallbox'] }, 'de');
+    const status = content.components.find((c) => c.type === 'status');
+    assert.deepEqual(status.items, [
+      { label: 'Enpal Box', value: 'Antwortet nicht', color: 'danger' },
+    ]);
+  } finally {
+    await world.stop();
+  }
 });
