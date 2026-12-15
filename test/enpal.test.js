@@ -65,6 +65,24 @@ test('the preferred key wins; the same key in two measurements keeps the latest 
   assert.equal(values.batteryChargeTotal, 11);
 });
 
+test('without a home consumption point, the balance of solar, grid and battery', () => {
+  const { values } = readingsOf([
+    row('Power.DC.Total', 5000, 'W'),
+    row('Power.Grid.Export', 1000, 'W'),
+    row('Power.Battery.Charge.Discharge', 1500, 'W', 'battery'),
+  ]);
+  assert.equal(values.housePower, 2500);
+  assert.equal(readingsOf([row('Power.House.Total', 700, 'W', 'system')]).values.housePower, 700);
+});
+
+test('the same second, with and without fractions: the latest point wins', () => {
+  const { values } = readingsOf([
+    row('Energy.Battery.Charge.Lifetime', 12, 'kWh', 'battery', '2026-01-01T00:00:05.123Z'),
+    row('Energy.Battery.Charge.Lifetime', 11, 'kWh', 'inverter', '2026-01-01T00:00:05Z'),
+  ]);
+  assert.equal(values.batteryChargeTotal, 12);
+});
+
 test('unknown units, text values and foreign fields are ignored', () => {
   const { values, fields } = readingsOf([
     row('Power.Consumption.Total', 5, 'VA'),

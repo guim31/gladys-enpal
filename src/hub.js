@@ -17,7 +17,7 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { readTarget } from './config.js';
-import { buildQuery, equipmentOf, readingsOf } from './enpal.js';
+import { STALE_AFTER_MS, buildQuery, equipmentOf, readingsOf } from './enpal.js';
 import { joinLines, localize, pick } from './i18n.js';
 import { InfluxClient, InfluxError } from './influx.js';
 import { createIssueLog } from './issues.js';
@@ -42,8 +42,12 @@ export class EnpalHub {
    * @param {typeof fetch} [options.fetch] test seam for the HTTP client
    * @param {number} [options.timeoutMs] per request
    * @param {() => void} [options.onChange] what the widget shows changed
+   * @param {() => number} [options.now] injectable clock
    */
-  constructor({ gladys, store, fetch, timeoutMs, onChange }) {
+  constructor({ gladys, store, fetch, timeoutMs, onChange, now = () => Date.now() }) {
+    this.now = now;
+    this.generation = 0;
+    this.lostNotified = false;
     this.gladys = gladys;
     this.store = store;
     this.fetch = fetch;
@@ -72,6 +76,7 @@ export class EnpalHub {
   /** Apply a configuration: publish the devices, report the status. */
   async configure(config) {
     const previous = this.target;
+    this.generation += 1;
     this.config = config;
     const { target, error } = readTarget(config);
     this.target = target;
@@ -89,6 +94,7 @@ export class EnpalHub {
     }
     if (!sameAccess) {
       this.status = { reachable: undefined, failures: 0, error: null };
+      this.lostNotified = false;
     }
     this.client = target
       ? new InfluxClient({
@@ -99,10 +105,12 @@ export class EnpalHub {
           ...(this.timeoutMs ? { timeoutMs: this.timeoutMs } : {}),
         })
       : null;
+    // The equipment seen belongs to one box: another box starts from nothing.
     const saved = await this.store.get('equipment');
+    const sameEquipment = target && saved?.box === boxKey(target);
     this.equipment = {
-      battery: saved?.battery === true,
-      wallbox: saved?.wallbox === true,
+      battery: sameEquipment && saved.battery === true,
+      wallbox: sameEquipment && saved.wallbox === true,
     };
     if (error && error.code !== 'noHost') {
       logger.warn(`Configuration mistake: ${pick(configErrorText(error), 'en')}`);
@@ -163,9 +171,12 @@ export class EnpalHub {
       throw new InfluxError('notConfigured');
     }
     const rows = await this.client.query(buildQuery(this.target.bucket));
-    const { values, fields } = readingsOf(rows);
+    const { values, fields, newest } = readingsOf(rows);
     if (Object.keys(values).length === 0) {
       throw new InfluxError('noData');
+    }
+    if (this.now() - newest > STALE_AFTER_MS) {
+      throw new InfluxError('stale', `${new Date(newest).toISOString().slice(0, 16)} UTC`);
     }
     return { values, fields };
   }
@@ -175,18 +186,25 @@ export class EnpalHub {
     if (!this.target) {
       return;
     }
+    // A read started before a configuration change belongs to the old one.
+    const generation = this.generation;
     let readings;
     try {
       readings = await this.read();
     } catch (err) {
-      await this.onFailure(err);
+      if (generation === this.generation) {
+        await this.onFailure(err);
+      }
       return;
     }
-    await this.onSuccess(readings);
+    if (generation === this.generation) {
+      await this.onSuccess(readings);
+    }
   }
 
   async onSuccess({ values, fields }) {
-    const wasLost = this.status.reachable === false;
+    const wasLost = this.lostNotified;
+    this.lostNotified = false;
     this.status = { reachable: true, failures: 0, error: null };
     this.values = values;
     this.fields = Object.keys(values).length;
@@ -204,7 +222,7 @@ export class EnpalHub {
         `Equipment seen: battery ${this.equipment.battery ? 'yes' : 'no'}, ` +
           `wallbox ${this.equipment.wallbox ? 'yes' : 'no'}`,
       );
-      await this.store.set('equipment', this.equipment);
+      await this.store.set('equipment', { box: boxKey(this.target), ...this.equipment });
       await this.publishDevices();
     }
     logger.debug(`Read ${this.fields} values (${fields} series)`);
@@ -220,7 +238,10 @@ export class EnpalHub {
     if (failures >= UNREACHABLE_AFTER && this.status.reachable !== false) {
       const wasReachable = this.status.reachable === true;
       this.status.reachable = false;
+      // Only a box seen answering is "lost": a restart during an outage
+      // fires neither this trigger nor, later, the "answers again" one.
       if (wasReachable) {
+        this.lostNotified = true;
         await this.fireTrigger(TRIGGERS.UNREACHABLE, {
           error: pick(readErrorText(err), this.lang).slice(0, 200),
         });
@@ -345,4 +366,9 @@ export class EnpalHub {
 /** The four-language text of a configuration mistake. */
 export function configErrorText(error) {
   return localize(CONFIG_ERRORS[error.code] ?? CONFIG_ERRORS.noHost, error.params ?? {});
+}
+
+/** What identifies the data of a box: its address and bucket. */
+function boxKey(target) {
+  return `${target.url}/${target.bucket}`;
 }

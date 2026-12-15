@@ -17,7 +17,7 @@ const logger = createLogger({ name: 'enpal-app' });
 
 /**
  * @param {object} gladys GladysIntegration instance
- * @param {object} [options] test seams: store, fetch, timers, now, timeoutMs
+ * @param {object} [options] test seams: store, fetch, timers, now (timer), clock (data age), timeoutMs
  */
 export function registerHandlers(gladys, options = {}) {
   const refreshWidget = () => gladys.requestWidgetRefresh(WIDGET_KEY);
@@ -27,6 +27,7 @@ export function registerHandlers(gladys, options = {}) {
     fetch: options.fetch,
     timeoutMs: options.timeoutMs,
     onChange: refreshWidget,
+    ...(options.clock ? { now: options.clock } : {}),
   });
   const poller = createPoller({
     gladys,

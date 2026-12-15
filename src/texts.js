@@ -206,6 +206,12 @@ export const READ_ERRORS = {
     de: 'die InfluxDB der Box hat die Abfrage abgelehnt',
     es: 'el InfluxDB de la box rechazó la consulta',
   },
+  stale: {
+    en: 'the box no longer writes its values',
+    fr: 'la box n’écrit plus ses valeurs',
+    de: 'die Box schreibt keine Werte mehr',
+    es: 'la box ya no escribe sus valores',
+  },
   noData: {
     en: 'no Enpal value in the last two hours',
     fr: 'aucune valeur Enpal ces deux dernières heures',

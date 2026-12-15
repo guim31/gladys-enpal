@@ -56,7 +56,11 @@ test('the installation, the battery and the wallbox are discovered; states only 
     assert.equal(lastOf(world, 'battery_energy_remaining'), 8.7);
     assert.equal(lastOf(world, 'wallbox_power'), 3.68);
     assert.equal(lastOf(world, 'house_index'), 16360.29);
-    assert.deepEqual(await world.store.get('equipment'), { battery: true, wallbox: true });
+    assert.deepEqual(await world.store.get('equipment'), {
+      box: 'http://192.0.2.10:8086/solar',
+      battery: true,
+      wallbox: true,
+    });
   } finally {
     await world.stop();
   }
@@ -151,6 +155,83 @@ test('a new token is judged on its first read', async () => {
   }
 });
 
+test('a box that stopped writing is not live: status, then the trigger', async () => {
+  let now = Date.parse('2026-12-15T09:12:00Z');
+  const world = await createWorld({ clock: () => now });
+  try {
+    assert.equal(world.fake.connectionStatus.connected, true);
+    now += 60 * 60 * 1000;
+    await world.app.poller.cycle({ force: true });
+    await world.app.poller.cycle({ force: true });
+    assert.equal(world.fake.connectionStatus.connected, false);
+    assert.match(
+      world.fake.connectionStatus.message.en,
+      /no longer writes its values \(2026-12-15T09:07 UTC\)/,
+    );
+    assert.deepEqual(
+      world.fake.sceneEvents.map((event) => event.key ?? event.type),
+      [TRIGGERS.UNREACHABLE],
+    );
+  } finally {
+    await world.stop();
+  }
+});
+
+test('a restart during an outage fires no "answers again" alone', async () => {
+  const box = createBox({ query: refused() });
+  const world = await createWorld({ box });
+  try {
+    await world.app.poller.cycle({ force: true });
+    box.query = realAnswer('query-enpal');
+    await world.app.poller.cycle({ force: true });
+    assert.equal(world.fake.connectionStatus.connected, true);
+    assert.deepEqual(world.fake.sceneEvents, []);
+  } finally {
+    await world.stop();
+  }
+});
+
+test('forced reads never run two queries at once', async () => {
+  const box = createBox();
+  let running = 0;
+  let most = 0;
+  const answer = box.query;
+  const slowQuery = async () => {
+    running += 1;
+    most = Math.max(most, running);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    running -= 1;
+    return answer;
+  };
+  box.fetch = async (url, init) => {
+    const reply = String(url).includes('/health') ? box.health : await slowQuery();
+    box.requests.push({ url: String(url), init });
+    return new Response(reply.body, { status: reply.status });
+  };
+  const world = await createWorld({ box });
+  try {
+    await Promise.all([1, 2, 3].map(() => world.app.poller.cycle({ force: true })));
+    assert.equal(most, 1);
+  } finally {
+    await world.stop();
+  }
+});
+
+test('the equipment of another box is not kept', async () => {
+  const store = new MemoryStore({
+    equipment: { box: 'http://198.51.100.7:8086/solar', battery: true, wallbox: true },
+  });
+  const world = await createWorld({ store, box: createBox({ query: refused() }) });
+  try {
+    assert.deepEqual(
+      world.fake.discoveredDevices.map((device) => device.name),
+      ['Installation Enpal'],
+    );
+  } finally {
+    await world.stop();
+  }
+});
+
 test('no recent value: a status saying so', async () => {
   const world = await createWorld({ box: createBox({ query: realAnswer('query-empty') }) });
   try {
@@ -162,7 +243,9 @@ test('no recent value: a status saying so', async () => {
 });
 
 test('the battery and the wallbox seen once stay published when the box is silent', async () => {
-  const store = new MemoryStore({ equipment: { battery: true, wallbox: false } });
+  const store = new MemoryStore({
+    equipment: { box: 'http://192.0.2.10:8086/solar', battery: true, wallbox: false },
+  });
   const world = await createWorld({ store, box: createBox({ query: refused() }) });
   try {
     assert.deepEqual(

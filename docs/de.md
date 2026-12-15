@@ -68,7 +68,8 @@ hinzu.
 
 ### Die Anlage
 
-Solarerzeugung, Hausverbrauch und Netzaustausch in W (Bezug positiv,
+Solarerzeugung, Hausverbrauch (aus Solar, Netz und Batterie berechnet, wenn
+die Box keinen liefert) und Netzaustausch in W (Bezug positiv,
 Einspeisung negativ), Bezug und Einspeisung getrennt, Solarerzeugung und
 Hausverbrauch von heute in kWh und die Zählerstände in kWh: Solarerzeugung,
 Hausverbrauch, Netzbezug, Einspeisung.
@@ -149,6 +150,8 @@ nicht antwortet.
   erreichbar ist.
 - **Keine Enpal-Werte in den letzten zwei Stunden**: Die Box antwortet,
   schreibt aber nichts in diesen Bucket.
+- **Die Box schreibt keine Werte mehr**: ihr neuester Punkt ist älter als 15
+  Minuten; die Box antwortet, aber ihre Datenerfassung steht.
 - Für mehr Details setz `LOG_LEVEL=debug` für die Integration und lies ihre
   Protokolle: Das Token erscheint dort nie.
 

@@ -39,6 +39,10 @@ export function createPoller({ gladys, hub, timers = true, onDeviceRead, now = (
       if (!force) {
         return;
       }
+      // Several forced callers: one cycle at a time, never two queries at once.
+      while (inFlight) {
+        await inFlight;
+      }
     }
     if (gladys.connected === false) {
       logger.debug('Gladys unreachable: cycle skipped');

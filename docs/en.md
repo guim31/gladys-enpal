@@ -65,7 +65,8 @@ Save, press **Test the connection**, then add the devices from the
 
 ### The installation
 
-Solar production, home consumption and grid exchange in W (import positive,
+Solar production, home consumption (computed from solar, grid and battery when
+the box gives none) and grid exchange in W (import positive,
 export negative), grid import and export apart, today's solar production and
 home consumption in kWh, and the indexes in kWh: solar production, home
 consumption, grid import, grid export.
@@ -143,6 +144,8 @@ answer.
   gives it another one) and that port 8086 is reachable from Gladys.
 - **No Enpal value in the last two hours**: the box answers, but writes nothing
   in this bucket.
+- **The box no longer writes its values**: its newest point is more than 15
+  minutes old; the box answers but its data collection has stopped.
 - For more detail, set `LOG_LEVEL=debug` on the integration and read its logs:
   the token never appears there.
 

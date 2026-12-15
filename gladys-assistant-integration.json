@@ -4,7 +4,7 @@
   "name": "Enpal",
   "description": {
     "en": "Your Enpal solar system read locally from the Enpal Box: solar, home, grid, battery, wallbox.",
-    "fr": "Votre installation solaire Enpal lue en local sur l'Enpal Box : solaire, maison, réseau, batterie.",
+    "fr": "Installation solaire Enpal lue en local sur l'Enpal Box : solaire, maison, réseau, batterie, borne.",
     "de": "Deine Enpal-Solaranlage lokal von der Enpal Box gelesen: Solar, Haus, Netz, Batterie, Wallbox.",
     "es": "Su instalación solar Enpal leída en local en la Enpal Box: solar, casa, red, batería, wallbox."
   },

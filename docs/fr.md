@@ -69,7 +69,8 @@ depuis l'onglet **Découverte**.
 
 ### L'installation
 
-Production solaire, consommation de la maison et échange réseau en W (import
+Production solaire, consommation de la maison (calculée à partir du solaire,
+du réseau et de la batterie si la box n'en donne pas) et échange réseau en W (import
 positif, export négatif), import et export séparés, production solaire et
 consommation du jour en kWh, et les index en kWh : production solaire,
 consommation de la maison, import réseau, export réseau.
@@ -149,6 +150,8 @@ l'échange réseau (W, import positif) et le niveau de la batterie (%). Elle
   Gladys.
 - **Aucune valeur Enpal ces deux dernières heures** : la box répond, mais
   n'écrit rien dans ce bucket.
+- **La box n'écrit plus ses valeurs** : son point le plus récent date de plus
+  de 15 minutes ; la box répond mais sa collecte de données s'est arrêtée.
 - Pour plus de détails, réglez `LOG_LEVEL=debug` sur l'intégration et lisez ses
   journaux : le jeton n'y apparaît jamais.
 

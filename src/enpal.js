@@ -24,12 +24,19 @@
 export const QUERY_RANGE = '-2h';
 
 /**
+ * A box whose newest point is older than this has stopped writing: its values
+ * are not live any more. (One series alone may stay unchanged far longer: the
+ * box writes some only when they change.)
+ */
+export const STALE_AFTER_MS = 15 * 60 * 1000;
+
+/**
  * The values the integration reads: name → { keys, kind }.
  * kind: power (published in W), energy (kWh), percent, celsius.
  */
 export const VALUES = {
   pvPower: { keys: ['Power.Production.Total', 'Power.DC.Total'], kind: 'power' },
-  housePower: { keys: ['Power.Consumption.Total'], kind: 'power' },
+  housePower: { keys: ['Power.Consumption.Total', 'Power.House.Total'], kind: 'power' },
   gridExport: {
     keys: ['Power.Grid.Export', 'Power.Grid.Export.Calculated', 'Power.Grid.Export.Huawei'],
     kind: 'power',
@@ -139,7 +146,7 @@ export function readingsOf(rows) {
     }
     const previous = byKey.get(key);
     // Two measurements, same key: keep the most recent point.
-    if (!previous || String(row._time) > String(previous.time)) {
+    if (!previous || (Date.parse(row._time) || 0) > (Date.parse(previous.time) || 0)) {
       byKey.set(key, { raw, unit: row.unit, time: row._time });
     }
   }
@@ -159,7 +166,19 @@ export function readingsOf(rows) {
       }
     }
   }
-  return { values, times, fields: byKey.size };
+  // No home consumption point: the balance of solar, grid and battery.
+  if (
+    values.housePower === undefined &&
+    values.pvPower !== undefined &&
+    values.gridExport !== undefined
+  ) {
+    values.housePower = Math.max(
+      0,
+      values.pvPower - values.gridExport - (values.batteryPower ?? 0),
+    );
+  }
+  const newest = Math.max(0, ...[...byKey.values()].map((point) => Date.parse(point.time) || 0));
+  return { values, times, fields: byKey.size, newest };
 }
 
 /** What a read reveals: a battery, a wallbox. */

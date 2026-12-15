@@ -66,7 +66,8 @@ Guarde, pulse **Probar la conexión** y añada los dispositivos desde la pestañ
 
 ### La instalación
 
-Producción solar, consumo de la casa e intercambio con la red en W
+Producción solar, consumo de la casa (calculado a partir del solar, la red y la
+batería si la box no lo da) e intercambio con la red en W
 (importación positiva, exportación negativa), importación y exportación por
 separado, producción solar y consumo de hoy en kWh, y los índices en kWh:
 producción solar, consumo de la casa, importación, exportación.
@@ -145,6 +146,8 @@ Falla si la box no responde.
   da otra) y que el puerto 8086 es accesible desde Gladys.
 - **Ningún valor Enpal en las dos últimas horas**: la box responde, pero no
   escribe nada en este bucket.
+- **La box ya no escribe sus valores**: su punto más reciente tiene más de 15
+  minutos; la box responde pero su recogida de datos se ha detenido.
 - Para más detalle, ponga `LOG_LEVEL=debug` en la integración y lea sus
   registros: el token nunca aparece en ellos.
 

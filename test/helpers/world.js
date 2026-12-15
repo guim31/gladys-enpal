@@ -72,9 +72,18 @@ export async function createWorld({
   devices = [],
   store = new MemoryStore(),
   timers = false,
+  // The fixtures were captured on 2026-12-15 around 09:07 UTC: a clock a few
+  // minutes later keeps them fresh whatever the date of the test.
+  clock = () => Date.parse('2026-12-15T09:12:00Z'),
 } = {}) {
   const gladys = createFakeGladys({ config, devices });
-  const app = registerHandlers(gladys, { store, fetch: box.fetch, timers, timeoutMs: 1000 });
+  const app = registerHandlers(gladys, {
+    store,
+    fetch: box.fetch,
+    timers,
+    clock,
+    timeoutMs: 1000,
+  });
   await gladys.connect();
   await app.ready;
   return {
