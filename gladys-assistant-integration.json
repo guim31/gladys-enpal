@@ -1,177 +1,433 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Enpal",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your Enpal solar system read locally from the Enpal Box: solar, home, grid, battery, wallbox.",
+    "fr": "Votre installation solaire Enpal lue en local sur l'Enpal Box : solaire, maison, réseau, batterie.",
+    "de": "Deine Enpal-Solaranlage lokal von der Enpal Box gelesen: Solar, Haus, Netz, Batterie, Wallbox.",
+    "es": "Su instalación solar Enpal leída en local en la Enpal Box: solar, casa, red, batería, wallbox."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-enpal:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-enpal/main/cover.png",
+  "categories": ["energy"],
+  "countries": ["DE"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Enpal Box",
+        "fr": "Votre Enpal Box",
+        "de": "Deine Enpal Box",
+        "es": "Su Enpal Box"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The Enpal Box keeps the values of your installation in a local InfluxDB database. Ask Enpal (chatbot of the Enpal app) for its access token and organisation, then enter them below with the address of the box. Then add the devices from the Discovery tab.",
+        "fr": "L'Enpal Box garde les valeurs de votre installation dans une base InfluxDB locale. Demandez à Enpal (chatbot de l'appli Enpal) son jeton d'accès et son organisation, puis saisissez-les ci-dessous avec l'adresse de la box. Ajoutez ensuite les appareils depuis l'onglet Découverte.",
+        "de": "Die Enpal Box speichert die Werte deiner Anlage in einer lokalen InfluxDB-Datenbank. Frag Enpal (Chatbot der Enpal-App) nach ihrem Zugriffstoken und ihrer Organisation und gib sie unten mit der Adresse der Box ein. Füge dann die Geräte im Tab „Entdecken“ hinzu.",
+        "es": "La Enpal Box guarda los valores de su instalación en una base de datos InfluxDB local. Pida a Enpal (chatbot de la app Enpal) su token de acceso y su organización, e introdúzcalos abajo con la dirección de la box. Después añada los dispositivos desde la pestaña Descubrimiento."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-enpal/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the Enpal Box",
+        "fr": "Adresse de l'Enpal Box",
+        "de": "Adresse der Enpal Box",
+        "es": "Dirección de la Enpal Box"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "IP address or host name of the box on your network (see your router).",
+        "fr": "Adresse IP ou nom d'hôte de la box sur votre réseau (voir votre box internet).",
+        "de": "IP-Adresse oder Hostname der Box in deinem Netz (siehe deinen Router).",
+        "es": "Dirección IP o nombre de host de la box en su red (vea su router)."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.178.50",
+        "fr": "ex. 192.168.178.50",
+        "de": "z. B. 192.168.178.50",
+        "es": "p. ej. 192.168.178.50"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "InfluxDB port",
+        "fr": "Port InfluxDB",
+        "de": "InfluxDB-Port",
+        "es": "Puerto InfluxDB"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "description": {
+        "en": "8086 on the Enpal Box.",
+        "fr": "8086 sur l'Enpal Box.",
+        "de": "8086 auf der Enpal Box.",
+        "es": "8086 en la Enpal Box."
+      },
       "required": false,
-      "default": "celsius",
+      "default": 8086,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "InfluxDB token",
+        "fr": "Jeton InfluxDB",
+        "de": "InfluxDB-Token",
+        "es": "Token InfluxDB"
+      },
+      "description": {
+        "en": "Access token of the database, given by Enpal on request. Reading is enough.",
+        "fr": "Jeton d'accès à la base, donné par Enpal sur demande. La lecture suffit.",
+        "de": "Zugriffstoken der Datenbank, von Enpal auf Anfrage. Lesen genügt.",
+        "es": "Token de acceso a la base, dado por Enpal previa solicitud. Basta con la lectura."
+      },
+      "required": true
+    },
+    {
+      "key": "org",
+      "type": "string",
+      "label": {
+        "en": "Organisation",
+        "fr": "Organisation",
+        "de": "Organisation",
+        "es": "Organización"
+      },
+      "description": {
+        "en": "InfluxDB organisation, usually “enpal”.",
+        "fr": "Organisation InfluxDB, en général « enpal ».",
+        "de": "InfluxDB-Organisation, meist „enpal“.",
+        "es": "Organización InfluxDB, normalmente «enpal»."
+      },
+      "required": false,
+      "default": "enpal"
+    },
+    {
+      "key": "bucket",
+      "type": "string",
+      "label": {
+        "en": "Bucket",
+        "fr": "Bucket",
+        "de": "Bucket",
+        "es": "Bucket"
+      },
+      "description": {
+        "en": "InfluxDB bucket, usually “solar”.",
+        "fr": "Bucket InfluxDB, en général « solar ».",
+        "de": "InfluxDB-Bucket, meist „solar“.",
+        "es": "Bucket InfluxDB, normalmente «solar»."
+      },
+      "required": false,
+      "default": "solar"
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Read every",
+        "fr": "Lire toutes les",
+        "de": "Lesen alle",
+        "es": "Leer cada"
+      },
+      "required": false,
+      "default": "60",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Language of the device and feature names, fixed when you add a device.",
+        "fr": "Langue des noms d'appareils et de fonctionnalités, figée à l'ajout d'un appareil.",
+        "de": "Sprache der Geräte- und Funktionsnamen, beim Hinzufügen eines Geräts festgelegt.",
+        "es": "Idioma de los nombres de dispositivos y funciones, fijado al añadir un dispositivo."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "box_unreachable",
+      "label": {
+        "en": "Enpal Box no longer answers",
+        "fr": "L'Enpal Box ne répond plus",
+        "de": "Enpal Box antwortet nicht mehr",
+        "es": "La Enpal Box ya no responde"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
+      "description": {
+        "en": "Two reads in a row failed after the box had answered.",
+        "fr": "Deux lectures de suite ont échoué alors que la box répondait.",
+        "de": "Zwei Lesevorgänge nacheinander sind fehlgeschlagen, nachdem die Box geantwortet hatte.",
+        "es": "Dos lecturas seguidas han fallado cuando la box respondía."
+      },
       "variables": [
         {
-          "key": "target",
+          "key": "error",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
         }
       ]
+    },
+    {
+      "key": "box_reachable",
+      "label": {
+        "en": "Enpal Box answers again",
+        "fr": "L'Enpal Box répond de nouveau",
+        "de": "Enpal Box antwortet wieder",
+        "es": "La Enpal Box vuelve a responder"
+      },
+      "description": {
+        "en": "The box answers again after it was declared unreachable.",
+        "fr": "La box répond de nouveau après avoir été déclarée injoignable.",
+        "de": "Die Box antwortet wieder, nachdem sie als nicht erreichbar galt.",
+        "es": "La box vuelve a responder tras haber sido declarada inaccesible."
+      }
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_now",
+      "label": {
+        "en": "Read the Enpal Box now",
+        "fr": "Lire l'Enpal Box maintenant",
+        "de": "Enpal Box jetzt lesen",
+        "es": "Leer la Enpal Box ahora"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Reads the box at once and gives solar, home, grid and battery to the next actions.",
+        "fr": "Lit la box tout de suite et donne solaire, maison, réseau et batterie aux actions suivantes.",
+        "de": "Liest die Box sofort und gibt Solar, Haus, Netz und Batterie an die nächsten Aktionen weiter.",
+        "es": "Lee la box al momento y da solar, casa, red y batería a las acciones siguientes."
+      },
+      "timeout_seconds": 30,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "pv_power",
+          "type": "number",
+          "label": {
+            "en": "Solar production (W)",
+            "fr": "Production solaire (W)",
+            "de": "Solarerzeugung (W)",
+            "es": "Producción solar (W)"
+          }
+        },
+        {
+          "key": "house_power",
+          "type": "number",
+          "label": {
+            "en": "Home consumption (W)",
+            "fr": "Consommation maison (W)",
+            "de": "Hausverbrauch (W)",
+            "es": "Consumo de la casa (W)"
+          }
+        },
+        {
+          "key": "grid_power",
+          "type": "number",
+          "label": {
+            "en": "Grid exchange (W, import +)",
+            "fr": "Échange réseau (W, import +)",
+            "de": "Netzaustausch (W, Bezug +)",
+            "es": "Intercambio con la red (W, import. +)"
+          }
+        },
+        {
+          "key": "battery_level",
+          "type": "number",
+          "label": {
+            "en": "Battery level (%)",
+            "fr": "Charge de la batterie (%)",
+            "de": "Batterieladestand (%)",
+            "es": "Carga de la batería (%)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "energy_overview",
+      "label": {
+        "en": "Enpal overview",
+        "fr": "Aperçu Enpal",
+        "de": "Enpal-Übersicht",
+        "es": "Resumen Enpal"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Solar, home, grid and battery live, today's energy, battery and wallbox.",
+        "fr": "Solaire, maison, réseau et batterie en direct, énergie du jour, batterie et borne.",
+        "de": "Solar, Haus, Netz und Batterie live, Energie von heute, Batterie und Wallbox.",
+        "es": "Solar, casa, red y batería en directo, energía de hoy, batería y wallbox."
+      },
+      "icon": "sun",
+      "settings": [
+        {
+          "key": "hide",
+          "type": "multi_select",
+          "label": {
+            "en": "Hide",
+            "fr": "Masquer",
+            "de": "Ausblenden",
+            "es": "Ocultar"
+          },
+          "options": [
+            {
+              "value": "today",
+              "label": {
+                "en": "Today's energy",
+                "fr": "Énergie du jour",
+                "de": "Energie von heute",
+                "es": "Energía de hoy"
+              }
+            },
+            {
+              "value": "battery",
+              "label": {
+                "en": "Battery",
+                "fr": "Batterie",
+                "de": "Batterie",
+                "es": "Batería"
+              }
+            },
+            {
+              "value": "wallbox",
+              "label": {
+                "en": "Wallbox",
+                "fr": "Borne",
+                "de": "Wallbox",
+                "es": "Wallbox"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

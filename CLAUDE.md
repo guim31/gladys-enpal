@@ -31,17 +31,21 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
-.github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
+index.js                          SDK wiring only (src/app.js registers every handler)
+src/app.js                        handlers: connection, config, scan, actions, scene action, widget
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults), readTarget()
+src/influx.js                     InfluxDB 2 client (health, Flux query, CSV parser, error codes)
+src/enpal.js                      Enpal data points (keys, units, signs), the Flux query, readingsOf()
+src/model.js                      devices and features (installation, battery, wallbox)
+src/hub.js                        configure, read cycle, states, index guard, status, triggers
+src/poller.js                     the container's own timer (devices are should_poll: false)
+src/actions.js                    "Test the connection", scene action read_now (ActionFailure)
+src/widgets.js                    "Enpal overview" widget
+src/texts.js, src/i18n.js         every text in en/fr/de/es
+src/store.js, src/issues.js       /data (equipment seen), failures logged once
+gladys-assistant-integration.json manifest
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, SDK fake Gladys + real InfluxDB answers (fixtures/real)
 ```
 
 ## Rules
@@ -259,3 +263,30 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Enpal (propre à cette intégration)
+
+- **Source** : l'Enpal Box embarque une InfluxDB 2 (port 8086, organisation `enpal`, bucket `solar`, jeton
+  donné par Enpal via le chatbot de l'appli). Une série par point : measurement = carte de la page
+  `/deviceMessages` (`inverter`, `battery`, `powerSensor`, `system`, `wallbox`, `iot`…), field = clé pointée
+  (`Power.DC.Total`), tag `unit` (`W`, `kW`, `Wh`, `kWh`, `Percent`, `Celcius` sic, `None`). Que des nombres :
+  ni numéro de série ni état texte de la borne. Référence : `derolli1976/enpal` (MIT), `api/influx_client.py`
+  et sa capture réelle, reprise dans `test/fixtures/real/enpal-box-last-values.csv`.
+- **Clés** : une même clé peut vivre dans deux measurements (`Energy.Battery.Charge.Lifetime`), et la
+  8.51 a renommé des clés avec un suffixe `.Inverter` : `src/enpal.js` lit les clés par ordre de
+  préférence, quel que soit le measurement. `Power.Production.Total` (system) avant `Power.DC.Total`.
+- **Signes** (convention Huawei, non vérifiée sur une vraie box) : `Power.Grid.Export` > 0 = injection,
+  `Power.Battery.Charge.Discharge` > 0 = charge. `Status.Wallbox.Connected` dit seulement qu'une borne est
+  rattachée : pas un véhicule branché.
+- **Batterie** : détectée par `Energy.Battery.Charge.Level` seul (l'onduleur publie une puissance batterie
+  même sans batterie). Borne : par sa puissance ou son énergie.
+- **Erreurs réelles d'InfluxDB 2.10** (fixtures capturées) : organisation inconnue = **400**
+  « organization name … not found » ; bucket inconnu ou illisible avec ce jeton = 404 « could not find
+  bucket » ; jeton refusé = 401. Réponse vide = `\r\n`.
+- **CSV Flux** : la capture de la box a des lignes vides **entre les lignes** d'une même table ; un en-tête
+  se reconnaît à ses colonnes `result` et `table`, pas à la ligne vide qui le précède.
+- **Énergie** : seul `house_index` est un `energy-sensor/index` ; la consommation du jour est un
+  `energy-sensor/index-today` (un `daily-consumption` serait compté par le cœur comme source d'énergie).
+  La borne publie en `electrical-vehicle-charge` (kW, kWh) pour ne pas être comptée deux fois.
+- **Tests réels** : `influxdb:2` en conteneur `gladys-test-enpal-*`, points au format Enpal écrits en line
+  protocol, jeton en lecture seule sur le bucket ; les réponses sont gardées dans `test/fixtures/real/`.

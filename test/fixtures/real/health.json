@@ -1,0 +1,4 @@
+{
+  "status": 200,
+  "body": "{\"name\":\"influxdb\",\"status\":\"pass\",\"message\":\"healthy\",\"checks\":[{\"name\":\"bolt\",\"status\":\"pass\"},{\"name\":\"influxql\",\"status\":\"pass\"},{\"name\":\"query\",\"status\":\"pass\"},{\"name\":\"shards\",\"status\":\"pass\",\"failures\":{\"count\":0,\"unit\":\"shards\"}},{\"name\":\"sqlite\",\"status\":\"pass\"},{\"name\":\"task-scheduler\",\"status\":\"pass\",\"message\":\"scheduler idle: no scheduled runs\"}],\"version\":\"v2.10.3\",\"commit\":\"1f52cb7148\"}\n"
+}

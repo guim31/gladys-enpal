@@ -30,6 +30,17 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- The InfluxDB token of the Enpal Box, kept by Gladys as a secret of the
+  configuration. The integration only sends it to the configured box, in the
+  `Authorization` header, and never writes it to its logs nor to `/data`. A
+  read-only token is enough: the integration never writes to the database.
+- `/data` only holds the equipment seen on the box (a battery, a wallbox).
+- Network: plain HTTP (or HTTPS when the address is given as an `https://`
+  URL) to the box on the local network, port 8086 by default. No cloud, no
+  other host.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the Enpal Box, its InfluxDB and the Enpal services.
