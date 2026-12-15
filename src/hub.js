@@ -76,13 +76,19 @@ export class EnpalHub {
     const { target, error } = readTarget(config);
     this.target = target;
     this.configError = error;
-    const sameBox =
+    // Same data (box and bucket): the index floors stay. Same access too
+    // (token, organisation): the reachability stays, otherwise a new token
+    // is judged on its own first read.
+    const sameData =
       target && previous && target.url === previous.url && target.bucket === previous.bucket;
-    if (!sameBox) {
+    const sameAccess = sameData && target.token === previous.token && target.org === previous.org;
+    if (!sameData) {
       this.values = {};
       this.fields = 0;
-      this.status = { reachable: undefined, failures: 0, error: null };
       this.indexFloor.clear();
+    }
+    if (!sameAccess) {
+      this.status = { reachable: undefined, failures: 0, error: null };
     }
     this.client = target
       ? new InfluxClient({

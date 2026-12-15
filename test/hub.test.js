@@ -136,6 +136,21 @@ test('a wrong token at start: no trigger, the status explains it', async () => {
   }
 });
 
+test('a new token is judged on its first read', async () => {
+  const box = createBox();
+  const world = await createWorld({ box });
+  try {
+    assert.equal(world.fake.connectionStatus.connected, true);
+    box.query = realAnswer('query-bad-token');
+    await world.fake.configUpdated({ ...CONFIG, token: 'wrong' });
+    assert.equal(world.fake.connectionStatus.connected, false);
+    assert.match(world.fake.connectionStatus.message.fr, /jeton refusé/);
+    assert.equal(world.fake.sceneEvents.length, 0);
+  } finally {
+    await world.stop();
+  }
+});
+
 test('no recent value: a status saying so', async () => {
   const world = await createWorld({ box: createBox({ query: realAnswer('query-empty') }) });
   try {
