@@ -290,7 +290,8 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   La borne publie en `electrical-vehicle-charge` (kW, kWh) pour ne pas être comptée deux fois.
 - **Fraîcheur** : la box n'écrit certaines séries qu'au changement (jusqu'à 30 min d'écart dans la capture
   réelle) : la fraîcheur se juge sur le point **le plus récent** de la réponse (15 min, `STALE_AFTER_MS`,
-  horloge injectable `clock`), pas série par série. `box_reachable` ne part qu'après un `box_unreachable`.
+  mesurée contre `_stop` de la réponse, l'heure du serveur InfluxDB, pour survivre à une horloge
+  décalée ; l'horloge injectable `clock` n'est qu'un repli), pas série par série. `box_reachable` ne part qu'après un `box_unreachable`.
 - **Consommation maison** : `Power.Consumption.Total`, sinon `Power.House.Total` (WebSocket 8.51), sinon le
   bilan solaire − export − batterie. La capture réelle n'a ni l'un ni l'autre.
 - **Tests réels** : `influxdb:2` en conteneur `gladys-test-enpal-*`, points au format Enpal écrits en line

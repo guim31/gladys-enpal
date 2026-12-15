@@ -156,17 +156,21 @@ test('a new token is judged on its first read', async () => {
 });
 
 test('a box that stopped writing is not live: status, then the trigger', async () => {
-  let now = Date.parse('2026-12-15T09:12:00Z');
-  const world = await createWorld({ clock: () => now });
+  const box = createBox();
+  const world = await createWorld({ box, clock: () => Date.parse('2030-01-01T00:00:00Z') });
   try {
+    // The container clock is far off: the age is judged against the InfluxDB host.
     assert.equal(world.fake.connectionStatus.connected, true);
-    now += 60 * 60 * 1000;
+    const { status, body } = realAnswer('query-enpal');
+    // Same answer, every point stamped an hour and a half before the query.
+    const stale = body.replace(/^(,_result,\d+,[^,]+,[^,]+,)[^,]+,/gm, '$12026-12-15T07:30:00Z,');
+    box.query = { status, body: stale };
     await world.app.poller.cycle({ force: true });
     await world.app.poller.cycle({ force: true });
     assert.equal(world.fake.connectionStatus.connected, false);
     assert.match(
       world.fake.connectionStatus.message.en,
-      /no longer writes its values \(2026-12-15T09:07 UTC\)/,
+      /no longer writes its values \(2026-12-15T07:30 UTC\)/,
     );
     assert.deepEqual(
       world.fake.sceneEvents.map((event) => event.key ?? event.type),

@@ -84,7 +84,12 @@ test('a refused connection and a timeout are told apart', async () => {
   const slow = {
     fetch: (url, init) =>
       new Promise((resolve, reject) => {
-        init.signal.addEventListener('abort', () => reject(init.signal.reason));
+        // AbortSignal.timeout does not hold the event loop (Node 22): this timer does.
+        const keepAlive = setTimeout(() => {}, 5000);
+        init.signal.addEventListener('abort', () => {
+          clearTimeout(keepAlive);
+          reject(init.signal.reason);
+        });
       }),
   };
   await assert.rejects(client(slow, { timeoutMs: 20 }).query('x'), { code: 'timeout' });

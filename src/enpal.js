@@ -178,7 +178,10 @@ export function readingsOf(rows) {
     );
   }
   const newest = Math.max(0, ...[...byKey.values()].map((point) => Date.parse(point.time) || 0));
-  return { values, times, fields: byKey.size, newest };
+  // The end of the query range is the "now" of the InfluxDB host: comparing
+  // the points with it, not with the container clock, survives a clock drift.
+  const serverNow = Math.max(0, ...rows.map((row) => Date.parse(row._stop) || 0));
+  return { values, times, fields: byKey.size, newest, serverNow };
 }
 
 /** What a read reveals: a battery, a wallbox. */

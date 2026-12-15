@@ -171,11 +171,11 @@ export class EnpalHub {
       throw new InfluxError('notConfigured');
     }
     const rows = await this.client.query(buildQuery(this.target.bucket));
-    const { values, fields, newest } = readingsOf(rows);
+    const { values, fields, newest, serverNow } = readingsOf(rows);
     if (Object.keys(values).length === 0) {
       throw new InfluxError('noData');
     }
-    if (this.now() - newest > STALE_AFTER_MS) {
+    if ((serverNow || this.now()) - newest > STALE_AFTER_MS) {
       throw new InfluxError('stale', `${new Date(newest).toISOString().slice(0, 16)} UTC`);
     }
     return { values, fields };
